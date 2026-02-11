@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>슈퍼개미 - 미국주식 AI 브리핑</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#151a24; --line:#23283a;
+      --text:#e9edf6; --muted:#9aa4b2; --accent:#4da6ff;
+      --up:#00c853; --down:#ff5252; --neutral:#ffd54f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    }
+    header{
+      position:sticky;top:0;z-index:10;
+      background:rgba(15,17,21,.92);backdrop-filter:blur(10px);
+      border-bottom:1px solid var(--line);
+      padding:14px 16px;display:flex;gap:10px;align-items:center;
+    }
+    .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c5cff);}
+    .h1{font-weight:900;font-size:18px;line-height:1.1}
+    .h2{color:var(--muted);font-size:12px;margin-top:2px}
+    main{max-width:720px;margin:0 auto;padding:16px}
+    .search{
+      display:flex;gap:10px;align-items:center;
+      background:var(--card);border:1px solid var(--line);border-radius:14px;
+      padding:12px;
+    }
+    input{
+      flex:1;background:transparent;border:0;outline:none;
+      color:var(--text);font-size:16px;
+    }
+    button{
+      border:0;border-radius:12px;padding:10px 12px;
+      background:var(--accent);color:#081018;font-weight:900;
+    }
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
+    .chip{
+      border:1px solid var(--line);background:transparent;color:var(--text);
+      padding:8px 10px;border-radius:999px;font-size:13px;
+    }
+    .grid{display:grid;gap:12px}
+    .card{
+      background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+    }
+    .row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .ticker{font-weight:900;color:var(--accent);letter-spacing:.3px;font-size:18px}
+    .meta{color:var(--muted);font-size:12px;margin-top:2px}
+    .headline{margin:10px 0 6px;font-weight:800}
+    .line{color:var(--text);font-size:14px;line-height:1.5;margin:2px 0}
+    .impact{margin-top:10px;font-weight:900}
+    .up{color:var(--up)} .down{color:var(--down)} .neutral{color:var(--neutral)}
+    .hint{color:var(--muted);font-size:12px;margin-top:10px}
+    footer{color:var(--muted);font-size:12px;text-align:center;padding:18px 0 30px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"></div>
+    <div>
+      <div class="h1">슈퍼개미</div>
+      <div class="h2">미국주식 숫자 중심 브리핑 (v0 · 샘플 데이터)</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="search">
+      <input id="tickerInput" placeholder="티커 입력 (예: NVDA, MSFT, AAPL)" autocomplete="off" />
+      <button id="searchBtn">검색</button>
+    </div>
+
+    <div class="chips">
+      <button class="chip" data-t="NVDA">NVDA</button>
+      <button class="chip" data-t="MSFT">MSFT</button>
+      <button class="chip" data-t="AAPL">AAPL</button>
+      <button class="chip" data-t="TSLA">TSLA</button>
+    </div>
+
+    <div id="result" class="grid"></div>
+
+    <footer>다음 단계: 실시간 뉴스 수집 + AI 요약 연결</footer>
+  </main>
+
+  <script>
+    const SAMPLE = {
+      NVDA: {
+        source: "샘플 · 2026-02-11",
+        headline: "실적/가이던스 관련 체크",
+        lines: [
+          "핵심 숫자: EPS $5.21 (예상 $4.89)",
+          "체크: 데이터센터 매출 성장률, 다음 분기 가이던스",
+          "리스크: 밸류에이션 부담, 경쟁 심화"
+        ],
+        impact: { text: "상승 가능성", cls: "up" }
+      },
+      MSFT: {
+        source: "샘플 · 2026-02-11",
+        headline: "클라우드 성장 둔화 우려",
+        lines: [
+          "핵심 숫자: Azure 성장률 21% → 18%",
+          "체크: AI 매출 기여도, 마진",
+          "리스크: 기업 IT 지출 둔화 시 단기 압박"
+        ],
+        impact: { text: "단기 압박", cls: "down" }
+      },
+      AAPL: {
+        source: "샘플 · 2026-02-11",
+        headline: "하드웨어/서비스 믹스 점검",
+        lines: [
+          "체크: iPhone 수요/ASP",
+          "체크: 서비스 매출 성장률, 규제 리스크",
+          "포인트: 자사주 매입 지속 여부"
+        ],
+        impact: { text: "중립", cls: "neutral" }
+      },
+      TSLA: {
+        source: "샘플 · 2026-02-11",
+        headline: "가격/마진 및 신차/자율주행 이슈",
+        lines: [
+          "체크: 차량 ASP, 마진 변화",
+          "체크: 자율주행 진행/규제",
+          "리스크: 가격 인하 경쟁"
+        ],
+        impact: { text: "변동성 주의", cls: "neutral" }
+      }
+    };
+
+    function render(tickerRaw){
+      const t = (tickerRaw || "").toUpperCase().trim();
+      const box = document.getElementById("result");
+      if(!t){ box.innerHTML = ""; return; }
+
+      const d = SAMPLE[t];
+      if(!d){
+        box.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="ticker">${t}</div>
+                <div class="meta">샘플 데이터 없음</div>
+              </div>
+              <div class="impact neutral">v0</div>
+            </div>
+            <div class="headline">지금은 데모라 일부 티커만 동작</div>
+            <div class="line">NVDA / MSFT / AAPL / TSLA 버튼으로 테스트해봐.</div>
+            <div class="hint">다음 단계에서 “실제 뉴스+AI 요약”을 붙이면 어떤 티커든 동작하게 된다.</div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="ticker">${t}</div>
+              <div class="meta">출처: ${d.source}</div>
+            </div>
+            <div class="impact ${d.impact.cls}">${d.impact.text}</div>
+          </div>
+          <div class="headline">${d.headline}</div>
+          ${d.lines.map(x => `<div class="line">• ${x}</div>`).join("")}
+          <div class="hint">* v0는 샘플. 다음 단계에서 “팩트(출처/날짜)” 자동 표기까지 붙인다.</div>
+        </div>
+      `;
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      render(document.getElementById("tickerInput").value);
+    });
+    document.getElementById("tickerInput").addEventListener("keydown", (e) => {
+      if(e.key === "Enter") render(e.target.value);
+    });
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const t = btn.getAttribute("data-t");
+        document.getElementById("tickerInput").value = t;
+        render(t);
+      });
+    });
+
+    render("NVDA");
+  </script>
+</body>
+</html>
